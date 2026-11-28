@@ -22,18 +22,22 @@ function arrayBufferToBase64(buffer) {
   for (let i = 0; i < bytes.length; i += chunkSize) {
     binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
   }
-  return btoa(binary);
+  return btoa(binary).replace(/[\r\n\s]+/g, '');
 }
 
 async function getLogoDataUri(logoUrl) {
   if (!logoUrl) return null;
   try {
-    const resp = await fetch(logoUrl);
+    const resp = await fetch(logoUrl, {
+      headers: { 'User-Agent': 'HowlPayProofWorker/1.0' },
+    });
     if (!resp.ok) return null;
-    const contentType = (resp.headers.get('content-type') || 'image/jpeg').split(';')[0];
+    const rawMime = (resp.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+    const mime = rawMime.startsWith('image/') ? rawMime : 'image/jpeg';
     const buf = await resp.arrayBuffer();
     if (!buf.byteLength) return null;
-    return `data:${contentType};base64,${arrayBufferToBase64(buf)}`;
+    const b64 = arrayBufferToBase64(buf);
+    return `data:${mime};base64,${b64}`;
   } catch {
     return null;
   }
@@ -55,7 +59,6 @@ const usdtLogoBadge = `
 const bep20Badge = `
 <g transform="translate(470, 405)">
   <rect x="0" y="0" width="215" height="62" rx="14" fill="#1e293b" stroke="#f0b90b" stroke-width="2"/>
-  <!-- BNB / BEP-20 diamond emblem -->
   <polygon points="32,14 42,24 38,28 32,22 26,28 22,24" fill="#f0b90b"/>
   <polygon points="32,48 22,38 26,34 32,40 38,34 42,38" fill="#f0b90b"/>
   <polygon points="16,31 22,25 26,29 22,33 26,37 22,41" fill="#f0b90b"/>
@@ -86,23 +89,23 @@ export default {
       const logoUrl = url.searchParams.get('logo') || '';
       const logoDataUri = await getLogoDataUri(logoUrl);
 
-      const botAvatarElement = logoDataUri
+      const safeLogoUri = logoDataUri ? escapeXml(logoDataUri) : '';
+
+      const botAvatarElement = safeLogoUri
         ? `
-          <defs>
-            <clipPath id="botAvatarClip">
-              <circle cx="82" cy="74" r="28"/>
-            </clipPath>
-          </defs>
-          <circle cx="82" cy="74" r="30" fill="#2563eb"/>
-          <image href="${logoDataUri}" x="54" y="46" width="56" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#botAvatarClip)"/>
+          <clipPath id="botAvatarClip">
+            <circle cx="82" cy="74" r="28"/>
+          </clipPath>
+          <image href="${safeLogoUri}" xlink:href="${safeLogoUri}" x="54" y="46" width="56" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#botAvatarClip)"/>
+          <circle cx="82" cy="74" r="28" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
         `
         : `
-          <rect x="56" y="48" width="52" height="52" rx="14" fill="#2563eb"/>
+          <circle cx="82" cy="74" r="28" fill="#2563eb"/>
           <text x="82" y="84" font-family="Roboto, sans-serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="middle">W</text>
         `;
 
       const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#090d16"/>
@@ -115,21 +118,17 @@ export default {
   ${howlingWolfSvg}
   <rect x="2" y="2" width="1196" height="626" rx="26" fill="none" stroke="#2563eb" stroke-width="4" stroke-opacity="0.6"/>
 
-  <!-- Bot Profile Photo Logo & Brand -->
   ${botAvatarElement}
   <text x="124" y="84" font-family="Roboto, sans-serif" font-size="32" font-weight="bold" fill="#ffffff">Howl Pay</text>
 
-  <!-- Status Badge -->
   <rect x="815" y="48" width="329" height="48" rx="24" fill="#16a34a" fill-opacity="0.22" stroke="#22c55e" stroke-width="2"/>
   <text x="979" y="79" font-family="Roboto, sans-serif" font-size="18" font-weight="bold" fill="#4ade80" text-anchor="middle">AUTO WITHDRAW SUCCESSFUL</text>
 
-  <!-- USDT Logo & Paid Amount -->
   <text x="56" y="182" font-family="Roboto, sans-serif" font-size="24" fill="#94a3b8">Total Paid Amount</text>
   ${usdtLogoBadge}
   <text x="118" y="264" font-family="Roboto, sans-serif" font-size="72" font-weight="bold" fill="#ffffff">${amount}</text>
   <text x="${118 + amount.length * 41 + 16}" y="264" font-family="Roboto, sans-serif" font-size="36" font-weight="bold" fill="#26a17b">${currency}</text>
 
-  <!-- Bottom Details Card -->
   <rect x="56" y="355" width="1088" height="210" rx="22" fill="#0f172a" fill-opacity="0.88" stroke="#94a3b8" stroke-opacity="0.25" stroke-width="2"/>
 
   <text x="96" y="395" font-family="Roboto, sans-serif" font-size="19" fill="#94a3b8">Recipient User</text>
@@ -159,7 +158,7 @@ export default {
         status: 200,
         headers: {
           'Content-Type': 'image/png',
-          'Cache-Control': 'public, max-age=3600',
+          'Cache-Control': 'no-store',
         },
       });
     } catch (err) {
