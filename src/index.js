@@ -25,10 +25,10 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary).replace(/[\r\n\s]+/g, '');
 }
 
-async function getLogoDataUri(logoUrl) {
-  if (!logoUrl) return null;
+async function getImageDataUri(imgUrl) {
+  if (!imgUrl) return null;
   try {
-    const resp = await fetch(logoUrl, {
+    const resp = await fetch(imgUrl, {
       headers: { 'User-Agent': 'HowlPayProofWorker/1.0' },
     });
     if (!resp.ok) return null;
@@ -86,10 +86,16 @@ export default {
       const shortTx = escapeXml(
         rawTx.length > 22 ? `${rawTx.slice(0, 12)}...${rawTx.slice(-8)}` : rawTx || 'Verified On-Chain'
       );
+
       const logoUrl = url.searchParams.get('logo') || '';
-      const logoDataUri = await getLogoDataUri(logoUrl);
+      const userLogoUrl = url.searchParams.get('user_logo') || '';
+
+      const logoDataUri = await getImageDataUri(logoUrl);
+      const userLogoDataUri = await getImageDataUri(userLogoUrl);
 
       const safeLogoUri = logoDataUri ? escapeXml(logoDataUri) : '';
+      const safeUserLogoUri = userLogoDataUri ? escapeXml(userLogoDataUri) : '';
+      const userInitial = escapeXml((user.replace(/^@/, '')[0] || 'U').toUpperCase());
 
       const botAvatarElement = safeLogoUri
         ? `
@@ -102,6 +108,19 @@ export default {
         : `
           <circle cx="82" cy="74" r="28" fill="#2563eb"/>
           <text x="82" y="84" font-family="Roboto, sans-serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="middle">W</text>
+        `;
+
+      const userAvatarElement = safeUserLogoUri
+        ? `
+          <clipPath id="userAvatarClip">
+            <circle cx="118" cy="434" r="22"/>
+          </clipPath>
+          <image href="${safeUserLogoUri}" xlink:href="${safeUserLogoUri}" x="96" y="412" width="44" height="44" preserveAspectRatio="xMidYMid slice" clip-path="url(#userAvatarClip)"/>
+          <circle cx="118" cy="434" r="22" fill="none" stroke="#4ade80" stroke-width="2"/>
+        `
+        : `
+          <circle cx="118" cy="434" r="22" fill="#1e293b" stroke="#60a5fa" stroke-width="2"/>
+          <text x="118" y="441" font-family="Roboto, sans-serif" font-size="18" font-weight="bold" fill="#93c5fd" text-anchor="middle">${userInitial}</text>
         `;
 
       const svg = `<?xml version="1.0" encoding="UTF-8"?>
@@ -132,7 +151,8 @@ export default {
   <rect x="56" y="355" width="1088" height="210" rx="22" fill="#0f172a" fill-opacity="0.88" stroke="#94a3b8" stroke-opacity="0.25" stroke-width="2"/>
 
   <text x="96" y="395" font-family="Roboto, sans-serif" font-size="19" fill="#94a3b8">Recipient User</text>
-  <text x="96" y="442" font-family="Roboto, sans-serif" font-size="28" font-weight="bold" fill="#f8fafc">@${user}</text>
+  ${userAvatarElement}
+  <text x="150" y="442" font-family="Roboto, sans-serif" font-size="26" font-weight="bold" fill="#f8fafc">@${user}</text>
 
   <text x="470" y="395" font-family="Roboto, sans-serif" font-size="19" fill="#94a3b8">Network</text>
   ${bep20Badge}
