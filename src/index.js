@@ -2,17 +2,27 @@ import { Resvg, initWasm } from '@resvg/resvg-wasm';
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm';
 
 let wasmReady = false;
-let cachedFont = null;
+let cachedFonts = null;
 
-async function getFontBuffer() {
-  if (cachedFont) return cachedFont;
-  const fontUrl =
+async function getFontBuffers() {
+  if (cachedFonts) return cachedFonts;
+  const regularUrl =
     'https://raw.githubusercontent.com/googlefonts/roboto/main/src/hinted/Roboto-Regular.ttf';
-  const resp = await fetch(fontUrl);
-  if (!resp.ok) throw new Error(`Font fetch failed: ${resp.status}`);
-  const buf = await resp.arrayBuffer();
-  cachedFont = new Uint8Array(buf);
-  return cachedFont;
+  const boldUrl =
+    'https://raw.githubusercontent.com/googlefonts/roboto/main/src/hinted/Roboto-Bold.ttf';
+
+  const [regResp, boldResp] = await Promise.all([fetch(regularUrl), fetch(boldUrl)]);
+  if (!regResp.ok || !boldResp.ok) {
+    throw new Error(`Font fetch failed: ${regResp.status} / ${boldResp.status}`);
+  }
+
+  const [regBuf, boldBuf] = await Promise.all([
+    regResp.arrayBuffer(),
+    boldResp.arrayBuffer(),
+  ]);
+
+  cachedFonts = [new Uint8Array(regBuf), new Uint8Array(boldBuf)];
+  return cachedFonts;
 }
 
 function arrayBufferToBase64(buffer) {
@@ -43,74 +53,87 @@ async function getImageDataUri(imgUrl) {
   }
 }
 
-// Clean howling wolf + glowing moon silhouette on the right
-const howlingWolfScene = `
-<g transform="translate(955, 175)" opacity="0.26">
-  <!-- Moon halo -->
-  <circle cx="45" cy="35" r="78" fill="#38bdf8" fill-opacity="0.14"/>
-  <circle cx="45" cy="35" r="56" fill="#bae6fd" fill-opacity="0.22"/>
-  <!-- Howling wolf silhouette (head tilted up toward moon) -->
-  <path fill="#7dd3fc" d="
-    M -55 155
-    L -32 95
-    L -15 62
-    L 8 28
-    L 24 -18
-    L 32 -42
-    L 42 -26
-    L 54 -48
-    L 58 -22
-    L 76 -16
-    L 66 -2
-    L 54 12
-    L 36 48
-    L 42 88
-    L 68 125
-    L 54 155
-    L 32 155
-    L 24 118
-    L 8 155
-    L -14 155
-    L -8 112
-    L -32 155
-    Z
-  "/>
-  <!-- Sound / howl waves -->
-  <path fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" opacity="0.7"
-        d="M 62 -34 Q 82 -48 96 -66"/>
-  <path fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" opacity="0.45"
-        d="M 74 -24 Q 98 -42 116 -64"/>
+// Detailed howling wolf + moon artwork on the right side
+const howlingWolfArtwork = `
+<g transform="translate(885, 130)">
+  <!-- Moon & soft aura -->
+  <circle cx="135" cy="48" r="92" fill="#38bdf8" fill-opacity="0.12"/>
+  <circle cx="135" cy="48" r="62" fill="#7dd3fc" fill-opacity="0.22"/>
+  <circle cx="135" cy="48" r="46" fill="#e0f2fe" fill-opacity="0.35"/>
+
+  <!-- Howl waves -->
+  <path d="M 105 -12 C 122 -28, 142 -36, 164 -38" fill="none" stroke="#7dd3fc" stroke-width="3.5" stroke-linecap="round" opacity="0.65"/>
+  <path d="M 116 4 C 134 -10, 154 -16, 176 -18" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- Howling wolf silhouette -->
+  <g fill="#60a5fa" fill-opacity="0.42" stroke="#93c5fd" stroke-width="1.5" stroke-opacity="0.45">
+    <!-- Body, haunches, tail & chest -->
+    <path d="
+      M 18 235
+      C 22 190, 38 152, 62 124
+      L 54 88
+      L 44 52
+      L 56 62
+      L 66 36
+      L 76 58
+      L 98 22
+      L 106 30
+      L 92 62
+      L 106 74
+      L 94 86
+      L 84 116
+      C 102 138, 112 168, 114 205
+      L 132 235
+      L 112 235
+      L 102 195
+      L 92 235
+      L 74 235
+      L 76 188
+      L 56 235
+      L 38 235
+      L 44 192
+      L 24 235
+      Z
+    "/>
+    <!-- Bushy wolf tail -->
+    <path d="
+      M 24 185
+      C 2 182, -14 198, -18 220
+      C -4 216, 10 212, 22 204
+      Z
+    "/>
+  </g>
 </g>`;
 
-// Official-style Tether (USDT) coin emblem
+// Crisp Tether (USDT) emblem
 const usdtCoinEmblem = `
-<g transform="translate(88, 214)">
-  <circle cx="34" cy="34" r="34" fill="#26a17b"/>
-  <circle cx="34" cy="34" r="32" fill="none" stroke="#6ee7b7" stroke-width="1.5" stroke-opacity="0.65"/>
-  <!-- T bar -->
-  <rect x="17" y="16" width="34" height="6.5" rx="3" fill="#ffffff"/>
-  <rect x="30.5" y="21" width="7" height="31" rx="2.5" fill="#ffffff"/>
-  <!-- Orbit ring -->
-  <ellipse cx="34" cy="34" rx="20" ry="6" fill="none" stroke="#ffffff" stroke-width="3.2"/>
+<g transform="translate(88, 216)">
+  <circle cx="32" cy="32" r="32" fill="#26a17b"/>
+  <circle cx="32" cy="32" r="30.5" fill="none" stroke="#6ee7b7" stroke-width="1.5" stroke-opacity="0.7"/>
+  <rect x="16" y="15.5" width="32" height="6" rx="3" fill="#ffffff"/>
+  <rect x="29" y="20" width="6" height="29" rx="2.5" fill="#ffffff"/>
+  <ellipse cx="32" cy="32" rx="19" ry="5.6" fill="none" stroke="#ffffff" stroke-width="3"/>
 </g>`;
 
-// Crisp USDT (BEP-20) pill badge + BNB Chain network card
-const usdtBep20Pill = `
-<g transform="translate(174, 173)">
-  <rect x="0" y="0" width="152" height="28" rx="14" fill="#26a17b" fill-opacity="0.2" stroke="#26a17b" stroke-width="1.5"/>
-  <text x="76" y="19" font-family="Roboto, sans-serif" font-size="13" font-weight="bold" fill="#6ee7b7" text-anchor="middle">USDT • BEP-20</text>
+// Crisp USDT (BEP-20) badge on top-right of hero box
+const usdtBep20Badge = `
+<g transform="translate(946, 170)">
+  <rect x="0" y="0" width="166" height="32" rx="16" fill="#26a17b" fill-opacity="0.22" stroke="#34d399" stroke-width="1.5"/>
+  <circle cx="18" cy="16" r="6" fill="#34d399"/>
+  <text x="96" y="21" font-family="Roboto, sans-serif" font-size="14" font-weight="bold" fill="#a7f3d0" text-anchor="middle">USDT • BEP-20</text>
 </g>`;
 
+// BNB Smart Chain network badge
 const bep20NetworkBadge = `
-<g transform="translate(470, 412)">
-  <rect x="0" y="0" width="225" height="64" rx="14" fill="#0b1220" stroke="#f0b90b" stroke-width="2"/>
-  <polygon points="34,15 45,26 40,31 34,25 28,31 23,26" fill="#f0b90b"/>
-  <polygon points="34,49 23,38 28,33 34,39 40,33 45,38" fill="#f0b90b"/>
-  <polygon points="17,32 23,26 28,31 23,35 28,39 23,44" fill="#f0b90b"/>
-  <polygon points="51,32 45,26 40,31 45,35 40,39 45,44" fill="#f0b90b"/>
-  <rect x="31" y="29" width="6" height="6" transform="rotate(45 34 32)" fill="#f0b90b"/>
-  <text x="64" y="29" font-family="Roboto, sans-serif" font-size="13" font-weight="bold" fill="#f0b90b">USDT (BEP-20)</text>
-  <text x="64" y="49" font-family="Roboto, sans-serif" font-size="17" font-weight="bold" fill="#f8fafc">BNB Smart Chain</text>
+<g transform="translate(470, 414)">
+  <rect x="0" y="0" width="222" height="62" rx="14" fill="#0b1220" stroke="#f0b90b" stroke-width="2"/>
+  <polygon points="33,14 44,25 39,30 33,24 27,30 22,25" fill="#f0b90b"/>
+  <polygon points="33,48 22,37 27,32 33,38 39,32 44,37" fill="#f0b90b"/>
+  <polygon points="16,31 22,25 27,30 22,34 27,38 22,43" fill="#f0b90b"/>
+  <polygon points="50,31 44,25 39,30 44,34 39,38 44,43" fill="#f0b90b"/>
+  <rect x="30" y="28" width="6" height="6" transform="rotate(45 33 31)" fill="#f0b90b"/>
+  <text x="64" y="28" font-family="Roboto, sans-serif" font-size="13" font-weight="bold" fill="#f0b90b">BEP-20 NETWORK</text>
+  <text x="64" y="48" font-family="Roboto, sans-serif" font-size="17" font-weight="bold" fill="#ffffff">BNB Smart Chain</text>
 </g>`;
 
 export default {
@@ -121,7 +144,7 @@ export default {
         wasmReady = true;
       }
 
-      const fontBuffer = await getFontBuffer();
+      const fontBuffers = await getFontBuffers();
 
       const url = new URL(request.url);
       const amount = escapeXml(url.searchParams.get('amount') || '0.0000');
@@ -145,28 +168,28 @@ export default {
       const botAvatarElement = safeLogoUri
         ? `
           <clipPath id="botAvatarClip">
-            <circle cx="84" cy="74" r="29"/>
+            <circle cx="84" cy="74" r="30"/>
           </clipPath>
-          <circle cx="84" cy="74" r="32" fill="#38bdf8" fill-opacity="0.25"/>
-          <image href="${safeLogoUri}" xlink:href="${safeLogoUri}" x="55" y="45" width="58" height="58" preserveAspectRatio="xMidYMid slice" clip-path="url(#botAvatarClip)"/>
-          <circle cx="84" cy="74" r="29" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="84" cy="74" r="33" fill="#38bdf8" fill-opacity="0.25"/>
+          <image href="${safeLogoUri}" xlink:href="${safeLogoUri}" x="54" y="44" width="60" height="60" preserveAspectRatio="xMidYMid slice" clip-path="url(#botAvatarClip)"/>
+          <circle cx="84" cy="74" r="30" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
         `
         : `
-          <circle cx="84" cy="74" r="29" fill="#2563eb" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="84" cy="74" r="30" fill="#2563eb" stroke="#38bdf8" stroke-width="2.5"/>
           <text x="84" y="84" font-family="Roboto, sans-serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="middle">W</text>
         `;
 
       const userAvatarElement = safeUserLogoUri
         ? `
           <clipPath id="userAvatarClip">
-            <circle cx="118" cy="444" r="23"/>
+            <circle cx="118" cy="445" r="24"/>
           </clipPath>
-          <image href="${safeUserLogoUri}" xlink:href="${safeUserLogoUri}" x="95" y="421" width="46" height="46" preserveAspectRatio="xMidYMid slice" clip-path="url(#userAvatarClip)"/>
-          <circle cx="118" cy="444" r="23" fill="none" stroke="#4ade80" stroke-width="2.2"/>
+          <image href="${safeUserLogoUri}" xlink:href="${safeUserLogoUri}" x="94" y="421" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="url(#userAvatarClip)"/>
+          <circle cx="118" cy="445" r="24" fill="none" stroke="#4ade80" stroke-width="2.5"/>
         `
         : `
-          <circle cx="118" cy="444" r="23" fill="#172554" stroke="#60a5fa" stroke-width="2.2"/>
-          <text x="118" y="451" font-family="Roboto, sans-serif" font-size="19" font-weight="bold" fill="#93c5fd" text-anchor="middle">${userInitial}</text>
+          <circle cx="118" cy="445" r="24" fill="#172554" stroke="#60a5fa" stroke-width="2.5"/>
+          <text x="118" y="452" font-family="Roboto, sans-serif" font-size="19" font-weight="bold" fill="#93c5fd" text-anchor="middle">${userInitial}</text>
         `;
 
       const svg = `<?xml version="1.0" encoding="UTF-8"?>
@@ -174,16 +197,12 @@ export default {
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#050811"/>
-      <stop offset="50%" stop-color="#0b132b"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
+      <stop offset="52%" stop-color="#0b132b"/>
+      <stop offset="100%" stop-color="#172554"/>
     </linearGradient>
-    <radialGradient id="glowTopRight" cx="85%" cy="15%" r="45%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+    <radialGradient id="glowTopRight" cx="85%" cy="18%" r="45%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.25"/>
       <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowBottomLeft" cx="15%" cy="85%" r="45%">
-      <stop offset="0%" stop-color="#22c55e" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="heroCard" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#0f172a" stop-opacity="0.92"/>
@@ -193,52 +212,55 @@ export default {
 
   <rect width="1200" height="630" rx="28" fill="url(#bg)"/>
   <rect width="1200" height="630" rx="28" fill="url(#glowTopRight)"/>
-  <rect width="1200" height="630" rx="28" fill="url(#glowBottomLeft)"/>
-  ${howlingWolfScene}
+  ${howlingWolfArtwork}
 
-  <rect x="3" y="3" width="1194" height="624" rx="26" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-opacity="0.55"/>
+  <rect x="3" y="3" width="1194" height="624" rx="26" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-opacity="0.5"/>
 
+  <!-- Header -->
   ${botAvatarElement}
-  <text x="128" y="82" font-family="Roboto, sans-serif" font-size="33" font-weight="bold" fill="#ffffff">Howl Pay</text>
-  <text x="128" y="106" font-family="Roboto, sans-serif" font-size="14" fill="#93c5fd">INSTANT CRYPTO PAYOUT SYSTEM</text>
+  <text x="128" y="79" font-family="Roboto, sans-serif" font-size="34" font-weight="bold" fill="#ffffff">Howl Pay</text>
+  <text x="128" y="104" font-family="Roboto, sans-serif" font-size="14" font-weight="bold" fill="#7dd3fc">INSTANT CRYPTO PAYOUT SYSTEM</text>
 
-  <rect x="802" y="48" width="342" height="48" rx="24" fill="#16a34a" fill-opacity="0.2" stroke="#4ade80" stroke-width="2"/>
-  <circle cx="832" cy="72" r="11" fill="#22c55e"/>
-  <polyline points="827,72 830.5,76 837.5,68" fill="none" stroke="#052e16" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="984" y="79" font-family="Roboto, sans-serif" font-size="17" font-weight="bold" fill="#4ade80" text-anchor="middle">AUTO WITHDRAW SUCCESSFUL</text>
+  <rect x="798" y="48" width="346" height="48" rx="24" fill="#16a34a" fill-opacity="0.2" stroke="#4ade80" stroke-width="2"/>
+  <circle cx="828" cy="72" r="11" fill="#22c55e"/>
+  <polyline points="823,72 826.5,76 833.5,68" fill="none" stroke="#052e16" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="982" y="79" font-family="Roboto, sans-serif" font-size="17" font-weight="bold" fill="#4ade80" text-anchor="middle">AUTO WITHDRAW SUCCESSFUL</text>
 
+  <!-- Hero Payout Box -->
   <rect x="56" y="146" width="1088" height="172" rx="22" fill="url(#heroCard)" stroke="#38bdf8" stroke-width="1.5" stroke-opacity="0.35"/>
-  <text x="88" y="193" font-family="Roboto, sans-serif" font-size="19" fill="#94a3b8">TOTAL PAID AMOUNT</text>
-  ${usdtBep20Pill}
+  <text x="88" y="191" font-family="Roboto, sans-serif" font-size="19" font-weight="bold" fill="#94a3b8">TOTAL PAID AMOUNT</text>
+  ${usdtBep20Badge}
   ${usdtCoinEmblem}
-  <text x="174" y="274" font-family="Roboto, sans-serif" font-size="72" font-weight="bold" fill="#ffffff">${amount}</text>
-  <text x="${174 + amount.length * 41 + 18}" y="274" font-family="Roboto, sans-serif" font-size="36" font-weight="bold" fill="#26a17b">${currency}</text>
+  <text x="172" y="274" font-family="Roboto, sans-serif" font-size="72" font-weight="bold" fill="#ffffff">${amount}</text>
+  <text x="${172 + amount.length * 42 + 18}" y="274" font-family="Roboto, sans-serif" font-size="36" font-weight="bold" fill="#34d399">${currency}</text>
 
-  <rect x="56" y="344" width="1088" height="226" rx="22" fill="#090f1d" fill-opacity="0.9" stroke="#94a3b8" stroke-opacity="0.22" stroke-width="1.5"/>
+  <!-- Bottom Details Card -->
+  <rect x="56" y="344" width="1088" height="226" rx="22" fill="#090f1d" fill-opacity="0.92" stroke="#94a3b8" stroke-opacity="0.22" stroke-width="1.5"/>
 
-  <text x="96" y="392" font-family="Roboto, sans-serif" font-size="18" fill="#94a3b8">RECIPIENT USER</text>
+  <text x="94" y="392" font-family="Roboto, sans-serif" font-size="18" font-weight="bold" fill="#94a3b8">RECIPIENT USER</text>
   ${userAvatarElement}
-  <text x="152" y="452" font-family="Roboto, sans-serif" font-size="27" font-weight="bold" fill="#f8fafc">@${user}</text>
+  <text x="154" y="453" font-family="Roboto, sans-serif" font-size="27" font-weight="bold" fill="#ffffff">@${user}</text>
 
   <line x1="440" y1="376" x2="440" y2="486" stroke="#334155" stroke-width="1.5"/>
 
-  <text x="470" y="392" font-family="Roboto, sans-serif" font-size="18" fill="#94a3b8">NETWORK</text>
+  <text x="470" y="392" font-family="Roboto, sans-serif" font-size="18" font-weight="bold" fill="#94a3b8">NETWORK</text>
   ${bep20NetworkBadge}
 
-  <line x1="722" y1="376" x2="722" y2="486" stroke="#334155" stroke-width="1.5"/>
+  <line x1="720" y1="376" x2="720" y2="486" stroke="#334155" stroke-width="1.5"/>
 
-  <text x="748" y="392" font-family="Roboto, sans-serif" font-size="18" fill="#94a3b8">TRANSACTION HASH</text>
-  <text x="748" y="452" font-family="Roboto, sans-serif" font-size="23" font-weight="bold" fill="#e2e8f0">${shortTx}</text>
+  <text x="746" y="392" font-family="Roboto, sans-serif" font-size="18" font-weight="bold" fill="#94a3b8">TRANSACTION HASH</text>
+  <text x="746" y="453" font-family="Roboto, sans-serif" font-size="23" font-weight="bold" fill="#e2e8f0">${shortTx}</text>
 
-  <line x1="96" y1="512" x2="1104" y2="512" stroke="#1e293b" stroke-width="1.5"/>
-  <text x="96" y="544" font-family="Roboto, sans-serif" font-size="17" fill="#64748b">Verified On-Chain Settlement • Howl Pay Proof Engine</text>
-  <text x="1104" y="544" font-family="Roboto, sans-serif" font-size="17" font-weight="bold" fill="#38bdf8" text-anchor="end">CONFIRMED</text>
+  <!-- Footer -->
+  <line x1="94" y1="512" x2="1106" y2="512" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="94" y="544" font-family="Roboto, sans-serif" font-size="17" fill="#64748b">Verified On-Chain Settlement • Howl Pay Proof Engine</text>
+  <text x="1106" y="544" font-family="Roboto, sans-serif" font-size="17" font-weight="bold" fill="#38bdf8" text-anchor="end">CONFIRMED</text>
 </svg>`;
 
       const resvg = new Resvg(svg, {
         fitTo: { mode: 'width', value: 1200 },
         font: {
-          fontBuffers: [fontBuffer],
+          fontBuffers,
           defaultFontFamily: 'Roboto',
           sansSerifFamily: 'Roboto',
         },
