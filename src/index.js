@@ -1,116 +1,75 @@
-import { ImageResponse } from 'workers-og';
-
 export default {
   async fetch(request) {
-    const url = new URL(request.url);
-    const amount = url.searchParams.get('amount') || '0.0000';
-    const currency = url.searchParams.get('currency') || 'USDT';
-    const user = url.searchParams.get('user') || 'N/A';
-    const tx = url.searchParams.get('tx') || '';
-    const shortTx = tx.length > 22 ? `${tx.slice(0, 12)}...${tx.slice(-8)}` : tx;
+    try {
+      const url = new URL(request.url);
+      const amount = escapeXml(url.searchParams.get('amount') || '0.0000');
+      const currency = escapeXml(url.searchParams.get('currency') || 'USDT');
+      const user = escapeXml(url.searchParams.get('user') || 'N/A');
+      const rawTx = url.searchParams.get('tx') || '';
+      const shortTx = escapeXml(
+        rawTx.length > 22 ? `${rawTx.slice(0, 12)}...${rawTx.slice(-8)}` : rawTx || 'Verified On-Chain'
+      );
 
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '48px 56px',
-            background: 'linear-gradient(135deg, #090d16 0%, #0f172a 55%, #1e3a8a 100%)',
-            color: '#ffffff',
-            fontFamily: 'sans-serif',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <div
-                style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: '14px',
-                  background: '#2563eb',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '26px',
-                  fontWeight: 800,
-                }}
-              >
-                W
-              </div>
-              <span style={{ fontSize: '30px', fontWeight: 800 }}>Howl Pay</span>
-            </div>
+      const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
 
-            <div
-              style={{
-                display: 'flex',
-                background: 'rgba(34, 197, 94, 0.18)',
-                border: '2px solid #22c55e',
-                color: '#4ade80',
-                padding: '10px 22px',
-                borderRadius: '999px',
-                fontSize: '20px',
-                fontWeight: 700,
-              }}
-            >
-              AUTO WITHDRAW SUCCESSFUL
-            </div>
-          </div>
+  <rect width="1200" height="630" rx="28" fill="url(#bg)"/>
+  <rect x="2" y="2" width="1196" height="626" rx="26" fill="none" stroke="#2563eb" stroke-width="4" stroke-opacity="0.6"/>
 
-          <div style={{ display: 'flex', flexDirection: 'column', margin: '10px 0' }}>
-            <span style={{ fontSize: '22px', color: '#94a3b8', marginBottom: '6px' }}>
-              Total Paid Amount
-            </span>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '16px' }}>
-              <span style={{ fontSize: '76px', fontWeight: 900, color: '#ffffff' }}>
-                {amount}
-              </span>
-              <span style={{ fontSize: '38px', fontWeight: 800, color: '#38bdf8' }}>
-                {currency}
-              </span>
-            </div>
-          </div>
+  <!-- Brand Header -->
+  <rect x="56" y="48" width="52" height="52" rx="14" fill="#2563eb"/>
+  <text x="82" y="83" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="middle">W</text>
+  <text x="124" y="84" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="bold" fill="#ffffff">Howl Pay</text>
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              background: 'rgba(15, 23, 42, 0.85)',
-              border: '1px solid rgba(148, 163, 184, 0.25)',
-              borderRadius: '20px',
-              padding: '24px 32px',
-            }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: '18px', color: '#94a3b8' }}>Recipient User</span>
-              <span style={{ fontSize: '26px', fontWeight: 700, color: '#f8fafc', marginTop: '4px' }}>
-                @{user}
-              </span>
-            </div>
+  <!-- Status Badge -->
+  <rect x="815" y="48" width="329" height="48" rx="24" fill="#16a34a" fill-opacity="0.22" stroke="#22c55e" stroke-width="2"/>
+  <text x="979" y="79" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#4ade80" text-anchor="middle">AUTO WITHDRAW SUCCESSFUL</text>
 
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: '18px', color: '#94a3b8' }}>Network</span>
-              <span style={{ fontSize: '26px', fontWeight: 700, color: '#38bdf8', marginTop: '4px' }}>
-                BEP-20 (BSC)
-              </span>
-            </div>
+  <!-- Main Paid Amount -->
+  <text x="56" y="185" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#94a3b8">Total Paid Amount</text>
+  <text x="56" y="275" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="bold" fill="#ffffff">${amount}</text>
+  <text x="${56 + amount.length * 46 + 18}" y="275" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="bold" fill="#38bdf8">${currency}</text>
 
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: '18px', color: '#94a3b8' }}>Transaction Hash</span>
-              <span style={{ fontSize: '24px', fontWeight: 600, color: '#cbd5e1', marginTop: '4px' }}>
-                {shortTx || 'Verified On-Chain'}
-              </span>
-            </div>
-          </div>
-        </div>
-      ),
-      {
-        width: 1200,
-        height: 630,
-      }
-    );
+  <!-- Bottom Details Box -->
+  <rect x="56" y="355" width="1088" height="210" rx="22" fill="#0f172a" fill-opacity="0.88" stroke="#94a3b8" stroke-opacity="0.25" stroke-width="2"/>
+
+  <text x="96" y="415" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#94a3b8">Recipient User</text>
+  <text x="96" y="458" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="bold" fill="#f8fafc">@${user}</text>
+
+  <text x="470" y="415" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#94a3b8">Network</text>
+  <text x="470" y="458" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="bold" fill="#38bdf8">BEP-20 (BSC)</text>
+
+  <text x="760" y="415" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#94a3b8">Transaction Hash</text>
+  <text x="760" y="458" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" fill="#cbd5e1">${shortTx}</text>
+
+  <text x="96" y="530" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#64748b">Verified Automated Payout Receipt</text>
+</svg>`;
+
+      return new Response(svg, {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/svg+xml; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      });
+    } catch (err) {
+      return new Response(`Worker error: ${err.message}`, { status: 500 });
+    }
   },
 };
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
