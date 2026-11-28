@@ -1,6 +1,16 @@
+import { Resvg, initWasm } from '@resvg/resvg-wasm';
+import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm';
+
+let wasmReady = false;
+
 export default {
   async fetch(request) {
     try {
+      if (!wasmReady) {
+        await initWasm(resvgWasm);
+        wasmReady = true;
+      }
+
       const url = new URL(request.url);
       const amount = escapeXml(url.searchParams.get('amount') || '0.0000');
       const currency = escapeXml(url.searchParams.get('currency') || 'USDT');
@@ -23,39 +33,41 @@ export default {
   <rect width="1200" height="630" rx="28" fill="url(#bg)"/>
   <rect x="2" y="2" width="1196" height="626" rx="26" fill="none" stroke="#2563eb" stroke-width="4" stroke-opacity="0.6"/>
 
-  <!-- Brand Header -->
   <rect x="56" y="48" width="52" height="52" rx="14" fill="#2563eb"/>
-  <text x="82" y="83" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="middle">W</text>
-  <text x="124" y="84" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="bold" fill="#ffffff">Howl Pay</text>
+  <text x="82" y="83" font-family="sans-serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="middle">W</text>
+  <text x="124" y="84" font-family="sans-serif" font-size="32" font-weight="bold" fill="#ffffff">Howl Pay</text>
 
-  <!-- Status Badge -->
   <rect x="815" y="48" width="329" height="48" rx="24" fill="#16a34a" fill-opacity="0.22" stroke="#22c55e" stroke-width="2"/>
-  <text x="979" y="79" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#4ade80" text-anchor="middle">AUTO WITHDRAW SUCCESSFUL</text>
+  <text x="979" y="79" font-family="sans-serif" font-size="18" font-weight="bold" fill="#4ade80" text-anchor="middle">AUTO WITHDRAW SUCCESSFUL</text>
 
-  <!-- Main Paid Amount -->
-  <text x="56" y="185" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#94a3b8">Total Paid Amount</text>
-  <text x="56" y="275" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="bold" fill="#ffffff">${amount}</text>
-  <text x="${56 + amount.length * 46 + 18}" y="275" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="bold" fill="#38bdf8">${currency}</text>
+  <text x="56" y="185" font-family="sans-serif" font-size="24" fill="#94a3b8">Total Paid Amount</text>
+  <text x="56" y="275" font-family="sans-serif" font-size="78" font-weight="bold" fill="#ffffff">${amount}</text>
+  <text x="${56 + amount.length * 46 + 18}" y="275" font-family="sans-serif" font-size="38" font-weight="bold" fill="#38bdf8">${currency}</text>
 
-  <!-- Bottom Details Box -->
   <rect x="56" y="355" width="1088" height="210" rx="22" fill="#0f172a" fill-opacity="0.88" stroke="#94a3b8" stroke-opacity="0.25" stroke-width="2"/>
 
-  <text x="96" y="415" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#94a3b8">Recipient User</text>
-  <text x="96" y="458" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="bold" fill="#f8fafc">@${user}</text>
+  <text x="96" y="415" font-family="sans-serif" font-size="20" fill="#94a3b8">Recipient User</text>
+  <text x="96" y="458" font-family="sans-serif" font-size="28" font-weight="bold" fill="#f8fafc">@${user}</text>
 
-  <text x="470" y="415" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#94a3b8">Network</text>
-  <text x="470" y="458" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="bold" fill="#38bdf8">BEP-20 (BSC)</text>
+  <text x="470" y="415" font-family="sans-serif" font-size="20" fill="#94a3b8">Network</text>
+  <text x="470" y="458" font-family="sans-serif" font-size="28" font-weight="bold" fill="#38bdf8">BEP-20 (BSC)</text>
 
-  <text x="760" y="415" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#94a3b8">Transaction Hash</text>
-  <text x="760" y="458" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" fill="#cbd5e1">${shortTx}</text>
+  <text x="760" y="415" font-family="sans-serif" font-size="20" fill="#94a3b8">Transaction Hash</text>
+  <text x="760" y="458" font-family="sans-serif" font-size="24" font-weight="bold" fill="#cbd5e1">${shortTx}</text>
 
-  <text x="96" y="530" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#64748b">Verified Automated Payout Receipt</text>
+  <text x="96" y="530" font-family="sans-serif" font-size="18" fill="#64748b">Verified Automated Payout Receipt</text>
 </svg>`;
 
-      return new Response(svg, {
+      const resvg = new Resvg(svg, {
+        fitTo: { mode: 'width', value: 1200 },
+      });
+      const pngData = resvg.render();
+      const pngBuffer = pngData.asPng();
+
+      return new Response(pngBuffer, {
         status: 200,
         headers: {
-          'Content-Type': 'image/svg+xml; charset=utf-8',
+          'Content-Type': 'image/png',
           'Cache-Control': 'no-store',
         },
       });
