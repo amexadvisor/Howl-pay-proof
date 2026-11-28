@@ -1,15 +1,13 @@
 {
-  "name": "howl-pay-proof",
+  "name": "howl-pay-proof-worker",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "next": "14.2.5",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "@vercel/og": "latest"
+    "workers-og": "latest"
+  },
+  "devDependencies": {
+    "wrangler": "^3.0.0"
   }
 }
